@@ -157,6 +157,7 @@
     w: 44,
     h: 74,
     vx: 0,
+    vy: 0,
     colorIdx: 0,
     tilt: 0,
   };
@@ -345,6 +346,7 @@
     player.x = laneCenter(1) + laneW / 2;
     player.y = H - 105;
     player.vx = 0;
+    player.vy = 0;
     player.tilt = 0;
     setColor(0);
     updateHUD();
@@ -446,21 +448,32 @@
       }
     }
 
-    // Player steering
+    // Player steering (left/right & forward/backward)
     const steerAccel = 1900;
     const maxVx = 460;
+    const maxVy = 360;
     if (keys.left) player.vx -= steerAccel * dt;
     else if (keys.right) player.vx += steerAccel * dt;
     else player.vx *= Math.pow(0.001, dt);
 
+    if (keys.up) player.vy -= steerAccel * dt;
+    else if (keys.down) player.vy += steerAccel * dt;
+    else player.vy *= Math.pow(0.001, dt);
+
     player.vx = Math.max(-maxVx, Math.min(maxVx, player.vx));
+    player.vy = Math.max(-maxVy, Math.min(maxVy, player.vy));
     player.x += player.vx * dt;
+    player.y += player.vy * dt;
     player.tilt = (player.vx / maxVx) * 0.14;
 
     const minX = roadX + player.w / 2 + 8;
     const maxX = roadX + roadW - player.w / 2 - 8;
+    const minY = player.h / 2 + 18;
+    const maxY = H - player.h / 2 - 18;
     if (player.x < minX) { player.x = minX; player.vx = 0; }
     if (player.x > maxX) { player.x = maxX; player.vx = 0; }
+    if (player.y < minY) { player.y = minY; player.vy = 0; }
+    if (player.y > maxY) { player.y = maxY; player.vy = 0; }
 
     // Spawning
     spawnTimer -= dt;
