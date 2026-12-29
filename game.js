@@ -647,7 +647,154 @@
     }
   }
 
+  function drawPlayerCar(x, y, w, h, color, tilt = 0) {
+    const t = performance.now() * 0.001;
+    const isBoost = boostTimer > 0;
+    const steerAngle = tilt * 1.4;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // Soft ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.beginPath();
+    ctx.roundRect(-w / 2 + 5, -h / 2 + 8, w, h, 12);
+    ctx.fill();
+
+    // Headlight cones
+    const beamLen = isBoost ? 140 : 95;
+    const beamGrad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - beamLen);
+    beamGrad.addColorStop(0, "rgba(255, 250, 205, 0.32)");
+    beamGrad.addColorStop(1, "rgba(255, 250, 205, 0)");
+    ctx.fillStyle = beamGrad;
+    [-w * 0.3, w * 0.3].forEach((hx) => {
+      ctx.beginPath();
+      ctx.moveTo(hx - 4, -h / 2 + 2);
+      ctx.lineTo(hx - 22, -h / 2 - beamLen);
+      ctx.lineTo(hx + 22, -h / 2 - beamLen);
+      ctx.lineTo(hx + 4, -h / 2 + 2);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Twin animated exhaust flames
+    const flameBase = isBoost ? 28 : 10;
+    const flicker = Math.sin(t * 48) * 5 + Math.random() * (isBoost ? 14 : 6);
+    [-w * 0.22, w * 0.22].forEach((ex) => {
+      const fl = flameBase + flicker;
+      const fGrad = ctx.createLinearGradient(ex, h / 2 - 2, ex, h / 2 + fl);
+      fGrad.addColorStop(0, "#ffffff");
+      fGrad.addColorStop(0.4, color);
+      fGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.moveTo(ex - 5, h / 2 - 2);
+      ctx.lineTo(ex, h / 2 + fl);
+      ctx.lineTo(ex + 5, h / 2 - 2);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Boost energy aura
+    if (isBoost) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.45 + Math.sin(t * 18) * 0.2;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 16);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Wheels (front wheels turn with steering)
+    const wheelW = 8;
+    const wheelH = 16;
+    ctx.fillStyle = "#0b0f1a";
+    // Rear wheels
+    ctx.fillRect(-w / 2 - 3, h * 0.14, wheelW, wheelH);
+    ctx.fillRect(w / 2 - wheelW + 3, h * 0.14, wheelW, wheelH);
+    // Front wheels
+    [-w / 2 + 1, w / 2 - 1].forEach((wx) => {
+      ctx.save();
+      ctx.translate(wx, -h * 0.24);
+      ctx.rotate(steerAngle);
+      ctx.fillRect(-wheelW / 2, -wheelH / 2, wheelW, wheelH);
+      ctx.restore();
+    });
+
+    // Main sculpted chassis with metallic gradient
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = isBoost ? 28 : 16;
+    const bodyGrad = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    bodyGrad.addColorStop(0, "#101828");
+    bodyGrad.addColorStop(0.22, color);
+    bodyGrad.addColorStop(0.5, "#ffffff");
+    bodyGrad.addColorStop(0.78, color);
+    bodyGrad.addColorStop(1, "#101828");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.34, -h / 2);
+    ctx.quadraticCurveTo(0, -h / 2 - 7, w * 0.34, -h / 2);
+    ctx.lineTo(w / 2, -h * 0.16);
+    ctx.lineTo(w / 2, h * 0.38);
+    ctx.quadraticCurveTo(w * 0.45, h / 2, w * 0.28, h / 2);
+    ctx.lineTo(-w * 0.28, h / 2);
+    ctx.quadraticCurveTo(-w * 0.45, h / 2, -w / 2, h * 0.38);
+    ctx.lineTo(-w / 2, -h * 0.16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Center racing stripe
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillRect(-3.5, -h / 2 + 2, 7, h - 6);
+
+    // Side air intakes
+    ctx.fillStyle = "rgba(10, 14, 28, 0.72)";
+    ctx.fillRect(-w * 0.42, -4, 6, 22);
+    ctx.fillRect(w * 0.42 - 6, -4, 6, 22);
+
+    // Tinted panoramic cockpit & specular shine
+    ctx.fillStyle = "rgba(8, 13, 26, 0.92)";
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.31, -h * 0.24, w * 0.62, h * 0.44, 9);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.22, -h * 0.19, w * 0.18, h * 0.18, 4);
+    ctx.fill();
+
+    // Rear spoiler wing
+    ctx.fillStyle = "#0b1120";
+    ctx.beginPath();
+    ctx.roundRect(-w / 2 - 2, h / 2 - 12, w + 4, 8, 3);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillRect(-w / 2, h / 2 - 10, w, 2.5);
+
+    // Headlights & Taillights
+    ctx.fillStyle = "#fff9c4";
+    ctx.fillRect(-w * 0.34, -h / 2 + 2, 9, 4.5);
+    ctx.fillRect(w * 0.34 - 9, -h / 2 + 2, 9, 4.5);
+
+    ctx.fillStyle = "#ff4757";
+    ctx.fillRect(-w * 0.36, h / 2 - 3, 10, 3);
+    ctx.fillRect(w * 0.36 - 10, h / 2 - 3, 10, 3);
+
+    ctx.restore();
+  }
+
   function drawCar(x, y, w, h, color, tilt = 0, isPlayer = false) {
+    if (isPlayer) {
+      drawPlayerCar(x, y, w, h, color, tilt);
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
