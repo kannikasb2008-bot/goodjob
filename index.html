@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Color Boost - 2D Racing Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="stat-card">
+          <span class="label">SCORE</span>
+          <span id="scoreVal" class="value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="label">BEST</span>
+          <span id="bestVal" class="value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="label">COMBO</span>
+          <span id="comboVal" class="value">x1</span>
+        </div>
+      </div>
+
+      <div class="brand">COLOR<span>BOOST</span></div>
+
+      <div class="hud-group">
+        <div class="stat-card">
+          <span class="label">SPEED</span>
+          <span id="speedVal" class="value">0 <small>km/h</small></span>
+        </div>
+        <div class="stat-card lives-card">
+          <span class="label">LIVES</span>
+          <span id="livesVal" class="value hearts">♥♥♥</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Area -->
+    <main class="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div id="startOverlay" class="overlay visible">
+        <div class="panel">
+          <h1 class="title">COLOR <span>BOOST</span></h1>
+          <p class="subtitle">Match your car's color to gates &amp; orbs for insane speed boosts. Dodge rival traffic!</p>
+
+          <div class="controls-grid">
+            <div><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Steer</div>
+            <div><kbd>↑</kbd><kbd>↓</kbd> or <kbd>W</kbd><kbd>S</kbd> Gas / Brake</div>
+            <div><kbd>Space</kbd> Cycle Color</div>
+            <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Pick Color</div>
+          </div>
+
+          <div class="legend">
+            <span class="chip cyan">1 • CYAN</span>
+            <span class="chip magenta">2 • MAGENTA</span>
+            <span class="chip lime">3 • LIME</span>
+          </div>
+
+          <button id="startBtn" class="primary-btn">START RACE</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="overlay">
+        <div class="panel">
+          <h2 class="title over">RACE OVER</h2>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span class="label">FINAL SCORE</span>
+              <span id="finalScore" class="value">0</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">BEST SCORE</span>
+              <span id="finalBest" class="value">0</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">DISTANCE</span>
+              <span id="finalDist" class="value">0 m</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">MAX COMBO</span>
+              <span id="finalCombo" class="value">x1</span>
+            </div>
+          </div>
+          <button id="restartBtn" class="primary-btn">RACE AGAIN</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Color Switcher & Touch Controls -->
+    <footer class="controls-bar">
+      <div class="steer-pad">
+        <button id="leftBtn" class="touch-btn" aria-label="Steer Left">◀</button>
+        <button id="rightBtn" class="touch-btn" aria-label="Steer Right">▶</button>
+      </div>
+
+      <div class="color-picker" role="group" aria-label="Car Color">
+        <button class="color-btn cyan active" data-color="0">1 CYAN</button>
+        <button class="color-btn magenta" data-color="1">2 MAGENTA</button>
+        <button class="color-btn lime" data-color="2">3 LIME</button>
+      </div>
+
+      <div class="boost-meter-wrap">
+        <span class="label">BOOST</span>
+        <div class="boost-bar">
+          <div id="boostFill" class="boost-fill"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

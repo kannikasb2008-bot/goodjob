@@ -1,0 +1,681 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI Elements
+  const scoreVal = document.getElementById("scoreVal");
+  const bestVal = document.getElementById("bestVal");
+  const comboVal = document.getElementById("comboVal");
+  const speedVal = document.getElementById("speedVal");
+  const livesVal = document.getElementById("livesVal");
+  const boostFill = document.getElementById("boostFill");
+  const muteBtn = document.getElementById("muteBtn");
+
+  const startOverlay = document.getElementById("startOverlay");
+  const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const finalScore = document.getElementById("finalScore");
+  const finalBest = document.getElementById("finalBest");
+  const finalDist = document.getElementById("finalDist");
+  const finalCombo = document.getElementById("finalCombo");
+
+  const colorBtns = Array.from(document.querySelectorAll(".color-btn"));
+  const leftBtn = document.getElementById("leftBtn");
+  const rightBtn = document.getElementById("rightBtn");
+
+  // Color Palette
+  const COLORS = [
+    { name: "CYAN", hex: "#00f0ff", glow: "rgba(0, 240, 255, 0.55)" },
+    { name: "MAGENTA", hex: "#ff2ebd", glow: "rgba(255, 46, 189, 0.55)" },
+    { name: "LIME", hex: "#7dff3f", glow: "rgba(125, 255, 63, 0.55)" },
+  ];
+
+  // Audio (Web Audio API)
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", gainVal = 0.08, endFreq = null) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+    }
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function sfxSwitch() { playTone(520, 0.08, "triangle", 0.05, 760); }
+  function sfxBoost(combo) {
+    const base = 420 + Math.min(combo, 10) * 40;
+    playTone(base, 0.18, "sawtooth", 0.07, base * 1.9);
+    setTimeout(() => playTone(base * 1.5, 0.16, "sine", 0.06, base * 2.2), 55);
+  }
+  function sfxHit() {
+    playTone(170, 0.28, "sawtooth", 0.12, 48);
+    playTone(95, 0.22, "square", 0.08, 35);
+  }
+
+  // Game Dimensions & Road
+  let W = 800;
+  let H = 560;
+  const LANES = 4;
+  let roadX = 140;
+  let roadW = 520;
+  let laneW = roadW / LANES;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, Math.floor(rect.width));
+    H = Math.max(360, Math.floor(rect.height));
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    roadW = Math.min(W * 0.78, 560);
+    roadX = (W - roadW) / 2;
+    laneW = roadW / LANES;
+
+    if (player) {
+      player.y = H - 105;
+      player.x = Math.max(roadX + player.w / 2 + 8, Math.min(roadX + roadW - player.w / 2 - 8, player.x));
+    }
+  }
+
+  // State
+  let running = false;
+  let rafId = null;
+  let lastTime = 0;
+
+  let score = 0;
+  let bestScore = Number(localStorage.getItem("colorBoostBest") || 0);
+  let distance = 0;
+  let combo = 1;
+  let maxCombo = 1;
+  let lives = 3;
+  let baseSpeed = 360;
+  let speed = 360;
+  let boostTimer = 0;
+  let invulnTimer = 0;
+  let shakeTimer = 0;
+  let roadOffset = 0;
+
+  let spawnTimer = 0;
+  let gateTimer = 0;
+
+  let entities = [];
+  let particles = [];
+  let popups = [];
+  let speedLines = [];
+
+  const player = {
+    x: W / 2,
+    y: H - 105,
+    w: 44,
+    h: 74,
+    vx: 0,
+    colorIdx: 0,
+    tilt: 0,
+  };
+
+  // Input
+  const keys = { left: false, right: false, up: false, down: false };
+
+  function setColor(idx) {
+    if (idx === player.colorIdx) return;
+    player.colorIdx = ((idx % COLORS.length) + COLORS.length) % COLORS.length;
+    colorBtns.forEach((btn, i) => btn.classList.toggle("active", i === player.colorIdx));
+    if (running) {
+      sfxSwitch();
+      spawnBurst(player.x, player.y, COLORS[player.colorIdx].hex, 10, 120);
+    }
+  }
+
+  function cycleColor() {
+    setColor(player.colorIdx + 1);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const code = e.code;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(code)) {
+      e.preventDefault();
+    }
+    if (code === "ArrowLeft" || code === "KeyA") keys.left = true;
+    if (code === "ArrowRight" || code === "KeyD") keys.right = true;
+    if (code === "ArrowUp" || code === "KeyW") keys.up = true;
+    if (code === "ArrowDown" || code === "KeyS") keys.down = true;
+
+    if (running) {
+      if (code === "Space" || code === "KeyE") cycleColor();
+      if (code === "KeyQ") setColor(player.colorIdx - 1);
+      if (code === "Digit1" || code === "KeyZ") setColor(0);
+      if (code === "Digit2" || code === "KeyX") setColor(1);
+      if (code === "Digit3" || code === "KeyC") setColor(2);
+    } else if (code === "Enter" || code === "Space") {
+      startGame();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const code = e.code;
+    if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
+    if (code === "ArrowRight" || code === "KeyD") keys.right = false;
+    if (code === "ArrowUp" || code === "KeyW") keys.up = false;
+    if (code === "ArrowDown" || code === "KeyS") keys.down = false;
+  });
+
+  // Touch & Button Controls
+  function bindHold(el, prop) {
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[prop] = true; });
+    el.addEventListener("pointerup", () => { keys[prop] = false; });
+    el.addEventListener("pointerleave", () => { keys[prop] = false; });
+    el.addEventListener("pointercancel", () => { keys[prop] = false; });
+  }
+  bindHold(leftBtn, "left");
+  bindHold(rightBtn, "right");
+
+  colorBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ensureAudio();
+      setColor(Number(btn.dataset.color));
+    });
+  });
+
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "🔇" : "🔊";
+  });
+
+  startBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", startGame);
+
+  // Helpers
+  function laneCenter(lane) {
+    return roadX + laneW * lane + laneW / 2;
+  }
+
+  function spawnBurst(x, y, color, count = 18, force = 220) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.75) * force;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
+        size: 2.5 + Math.random() * 3.5,
+        color,
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color) {
+    popups.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
+  }
+
+  function spawnEntity() {
+    const lane = Math.floor(Math.random() * LANES);
+    const x = laneCenter(lane);
+    const roll = Math.random();
+
+    if (roll < 0.48) {
+      // Rival car
+      const rivalColors = ["#ff4757", "#ffa502", "#9c88ff", "#eccc68", "#a4b0be"];
+      entities.push({
+        type: "car",
+        lane,
+        x,
+        y: -90,
+        w: 42,
+        h: 72,
+        speedOffset: 90 + Math.random() * 110,
+        color: rivalColors[Math.floor(Math.random() * rivalColors.length)],
+      });
+    } else {
+      // Color Orb (Boost pickup)
+      const colorIdx = Math.floor(Math.random() * COLORS.length);
+      entities.push({
+        type: "orb",
+        lane,
+        x,
+        y: -50,
+        r: 20,
+        colorIdx,
+        pulse: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  function spawnGate() {
+    const colorIdx = Math.floor(Math.random() * COLORS.length);
+    const lane = Math.floor(Math.random() * LANES);
+    entities.push({
+      type: "gate",
+      lane,
+      x: laneCenter(lane),
+      y: -36,
+      w: laneW - 14,
+      h: 22,
+      colorIdx,
+      hit: false,
+    });
+  }
+
+  function resetGame() {
+    score = 0;
+    distance = 0;
+    combo = 1;
+    maxCombo = 1;
+    lives = 3;
+    baseSpeed = 360;
+    speed = 360;
+    boostTimer = 0;
+    invulnTimer = 0;
+    shakeTimer = 0;
+    roadOffset = 0;
+    spawnTimer = 0.5;
+    gateTimer = 2.6;
+    entities = [];
+    particles = [];
+    popups = [];
+    speedLines = [];
+
+    player.x = laneCenter(1) + laneW / 2;
+    player.y = H - 105;
+    player.vx = 0;
+    player.tilt = 0;
+    setColor(0);
+    updateHUD();
+  }
+
+  function startGame() {
+    ensureAudio();
+    resize();
+    resetGame();
+    running = true;
+    startOverlay.classList.remove("visible");
+    gameOverOverlay.classList.remove("visible");
+    lastTime = performance.now();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function endGame() {
+    running = false;
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem("colorBoostBest", String(bestScore));
+    }
+    finalScore.textContent = Math.floor(score).toLocaleString();
+    finalBest.textContent = bestScore.toLocaleString();
+    finalDist.textContent = `${Math.floor(distance)} m`;
+    finalCombo.textContent = `x${maxCombo}`;
+    updateHUD();
+    gameOverOverlay.classList.add("visible");
+  }
+
+  function updateHUD() {
+    scoreVal.textContent = Math.floor(score).toLocaleString();
+    bestVal.textContent = bestScore.toLocaleString();
+    comboVal.textContent = `x${combo}`;
+    speedVal.innerHTML = `${Math.round(speed * 0.42)} <small>km/h</small>`;
+    livesVal.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
+    boostFill.style.width = `${Math.min(100, (boostTimer / 2.2) * 100)}%`;
+  }
+
+  function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return (
+      Math.abs(ax - bx) * 2 < aw + bw &&
+      Math.abs(ay - by) * 2 < ah + bh
+    );
+  }
+
+  function applyBoost(x, y, points, label) {
+    boostTimer = Math.min(2.2, boostTimer + 1.15);
+    combo = Math.min(12, combo + 1);
+    maxCombo = Math.max(maxCombo, combo);
+    const gained = points * combo;
+    score += gained;
+    sfxBoost(combo);
+    spawnBurst(x, y, COLORS[player.colorIdx].hex, 24, 280);
+    addPopup(x, y - 24, `+${gained} ${label}`, COLORS[player.colorIdx].hex);
+  }
+
+  function applyDamage(x, y, reason) {
+    if (invulnTimer > 0) return;
+    lives -= 1;
+    combo = 1;
+    boostTimer = 0;
+    invulnTimer = 1.4;
+    shakeTimer = 0.28;
+    sfxHit();
+    spawnBurst(x, y, "#ff4757", 26, 260);
+    addPopup(x, y - 24, reason, "#ff4757");
+    if (lives <= 0) {
+      updateHUD();
+      endGame();
+    }
+  }
+
+  // Update Loop
+  function update(dt) {
+    // Difficulty ramp
+    baseSpeed = Math.min(720, 360 + distance * 0.08);
+    const gasMod = keys.up ? 110 : keys.down ? -140 : 0;
+    const boostMod = boostTimer > 0 ? 230 : 0;
+    const targetSpeed = Math.max(200, baseSpeed + gasMod + boostMod);
+    speed += (targetSpeed - speed) * Math.min(1, dt * 6);
+
+    if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+    distance += (speed * dt) / 10;
+    score += (speed * dt) * (boostTimer > 0 ? 0.08 : 0.04);
+    roadOffset = (roadOffset + speed * dt) % 80;
+
+    // Player steering
+    const steerAccel = 1900;
+    const maxVx = 460;
+    if (keys.left) player.vx -= steerAccel * dt;
+    else if (keys.right) player.vx += steerAccel * dt;
+    else player.vx *= Math.pow(0.001, dt);
+
+    player.vx = Math.max(-maxVx, Math.min(maxVx, player.vx));
+    player.x += player.vx * dt;
+    player.tilt = (player.vx / maxVx) * 0.14;
+
+    const minX = roadX + player.w / 2 + 8;
+    const maxX = roadX + roadW - player.w / 2 - 8;
+    if (player.x < minX) { player.x = minX; player.vx = 0; }
+    if (player.x > maxX) { player.x = maxX; player.vx = 0; }
+
+    // Spawning
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEntity();
+      const pace = Math.max(0.42, 0.95 - distance * 0.00018);
+      spawnTimer = pace + Math.random() * 0.35;
+    }
+
+    gateTimer -= dt;
+    if (gateTimer <= 0) {
+      spawnGate();
+      gateTimer = Math.max(2.2, 4.0 - distance * 0.0004);
+    }
+
+    // Speed lines during boost
+    if (boostTimer > 0 && Math.random() < 0.7) {
+      speedLines.push({
+        x: roadX + Math.random() * roadW,
+        y: -40,
+        len: 40 + Math.random() * 65,
+        color: COLORS[player.colorIdx].hex,
+      });
+    }
+    for (let i = speedLines.length - 1; i >= 0; i--) {
+      speedLines[i].y += speed * 1.9 * dt;
+      if (speedLines[i].y > H + 80) speedLines.splice(i, 1);
+    }
+
+    // Update entities & collisions
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i];
+      if (e.type === "car") {
+        e.y += (speed - e.speedOffset) * dt;
+        if (rectOverlap(player.x, player.y, player.w - 8, player.h - 10, e.x, e.y, e.w - 6, e.h - 8)) {
+          applyDamage(player.x, player.y, "CRASH!");
+          entities.splice(i, 1);
+          continue;
+        }
+      } else if (e.type === "orb") {
+        e.y += speed * dt;
+        e.pulse += dt * 7;
+        if (rectOverlap(player.x, player.y, player.w, player.h, e.x, e.y, e.r * 1.8, e.r * 1.8)) {
+          if (e.colorIdx === player.colorIdx) {
+            applyBoost(e.x, e.y, 150, "BOOST!");
+          } else {
+            combo = 1;
+            score = Math.max(0, score - 50);
+            addPopup(e.x, e.y - 20, "WRONG COLOR", "#ffd166");
+            spawnBurst(e.x, e.y, COLORS[e.colorIdx].hex, 10, 140);
+          }
+          entities.splice(i, 1);
+          continue;
+        }
+      } else if (e.type === "gate") {
+        e.y += speed * dt;
+        if (!e.hit && rectOverlap(player.x, player.y, player.w, player.h * 0.6, e.x, e.y, e.w, e.h)) {
+          e.hit = true;
+          if (e.colorIdx === player.colorIdx) {
+            applyBoost(e.x, e.y, 250, "GATE BOOST!");
+          } else {
+            applyDamage(e.x, e.y, "MISMATCH!");
+          }
+        }
+      }
+
+      if (e.y > H + 120) entities.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.y -= 55 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) popups.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  // Rendering
+  function drawRoad() {
+    // Background grass / neon grid
+    ctx.fillStyle = "#090d1b";
+    ctx.fillRect(0, 0, W, H);
+
+    // Side glow strips
+    const activeColor = COLORS[player.colorIdx].hex;
+    ctx.fillStyle = "#141a30";
+    ctx.fillRect(roadX, 0, roadW, H);
+
+    // Road shoulders
+    ctx.fillStyle = activeColor;
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(roadX - 6, 0, 6, H);
+    ctx.fillRect(roadX + roadW, 0, 6, H);
+    ctx.globalAlpha = 1;
+
+    // Dashed lane dividers
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([36, 44]);
+    ctx.lineDashOffset = -roadOffset;
+    for (let l = 1; l < LANES; l++) {
+      const lx = roadX + laneW * l;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  function drawCar(x, y, w, h, color, tilt = 0, isPlayer = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    if (isPlayer) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = boostTimer > 0 ? 28 : 16;
+    }
+
+    // Body
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 10);
+    ctx.fill();
+
+    // Windshield & cabin
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(10, 14, 28, 0.88)";
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.34, -h * 0.22, w * 0.68, h * 0.48, 6);
+    ctx.fill();
+
+    // Headlights
+    ctx.fillStyle = "#fff9c4";
+    ctx.fillRect(-w * 0.36, -h / 2 + 2, w * 0.2, 5);
+    ctx.fillRect(w * 0.16, -h / 2 + 2, w * 0.2, 5);
+
+    // Boost exhaust flame
+    if (isPlayer && boostTimer > 0) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(-10, h / 2);
+      ctx.lineTo(0, h / 2 + 26 + Math.random() * 14);
+      ctx.lineTo(10, h / 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTimer > 0) {
+      const mag = shakeTimer * 24;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    drawRoad();
+
+    // Speed lines
+    ctx.lineWidth = 2;
+    for (const s of speedLines) {
+      ctx.strokeStyle = s.color;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x, s.y + s.len);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Entities
+    for (const e of entities) {
+      if (e.type === "gate") {
+        const c = COLORS[e.colorIdx];
+        ctx.save();
+        ctx.shadowColor = c.hex;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = e.hit ? "rgba(255,255,255,0.2)" : c.hex;
+        ctx.globalAlpha = e.hit ? 0.35 : 0.85;
+        ctx.beginPath();
+        ctx.roundRect(e.x - e.w / 2, e.y - e.h / 2, e.w, e.h, 8);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#080c18";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.name, e.x, e.y);
+        ctx.restore();
+      } else if (e.type === "orb") {
+        const c = COLORS[e.colorIdx];
+        const r = e.r + Math.sin(e.pulse) * 2.5;
+        ctx.save();
+        ctx.shadowColor = c.hex;
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = c.hex;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.arc(e.x - r * 0.25, e.y - r * 0.25, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (e.type === "car") {
+        drawCar(e.x, e.y, e.w, e.h, e.color, 0, false);
+      }
+    }
+
+    // Player car (blink when invulnerable)
+    if (!(invulnTimer > 0 && Math.floor(invulnTimer * 14) % 2 === 0)) {
+      drawCar(player.x, player.y, player.w, player.h, COLORS[player.colorIdx].hex, player.tilt, true);
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Popups
+    ctx.font = "900 16px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    for (const pop of popups) {
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // Initial setup
+  window.addEventListener("resize", resize);
+  resize();
+  bestVal.textContent = bestScore.toLocaleString();
+  player.x = laneCenter(1) + laneW / 2;
+  render();
+})();
