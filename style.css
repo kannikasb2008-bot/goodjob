@@ -492,6 +492,18 @@ kbd {
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
   border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.boost-bar.ready {
+  border-color: var(--yellow);
+  box-shadow: 0 0 14px rgba(255, 212, 59, 0.75);
+  animation: boostPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes boostPulse {
+  from { box-shadow: 0 0 8px rgba(255, 212, 59, 0.45); }
+  to   { box-shadow: 0 0 20px rgba(255, 212, 59, 0.95); }
 }
 
 .boost-fill {

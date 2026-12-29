@@ -141,6 +141,7 @@
   let baseSpeed = 360;
   let speed = 360;
   let boostTimer = 0;
+  let superBoostTimer = 0;
   let invulnTimer = 0;
   let shakeTimer = 0;
   let mismatchFlash = 0;
@@ -178,8 +179,15 @@
     }
   }
 
-  function cycleColor() {
-    setColor(player.colorIdx + 1);
+  function activateSuperBoost() {
+    if (!running || superBoostTimer > 0) return;
+    if (boostTimer < 2.2) return; // Must be fully charged (100%)
+    superBoostTimer = 3.0;
+    boostTimer = 0;
+    shakeTimer = 0.2;
+    sfxBoost(12);
+    spawnBurst(player.x, player.y, "#ffffff", 32, 340);
+    addPopup(player.x, player.y - 34, "HYPER BOOST!", "#ffd43b");
   }
 
   window.addEventListener("keydown", (e) => {
@@ -193,8 +201,9 @@
     if (code === "ArrowDown" || code === "KeyS") keys.down = true;
 
     if (running) {
-      if (code === "Space" || code === "KeyE") cycleColor();
+      if (code === "Space" || code === "KeyE") setColor(player.colorIdx + 1);
       if (code === "KeyQ") setColor(player.colorIdx - 1);
+      if (code === "KeyB" || code === "ShiftLeft" || code === "ShiftRight") activateSuperBoost();
       if (code === "Digit1" || code === "KeyZ") setColor(0);
       if (code === "Digit2" || code === "KeyX") setColor(1);
       if (code === "Digit3" || code === "KeyC") setColor(2);
@@ -233,6 +242,8 @@
     muted = !muted;
     muteBtn.textContent = muted ? "🔇" : "🔊";
   });
+
+  boostFill.parentElement.addEventListener("click", activateSuperBoost);
 
   levelBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -339,6 +350,7 @@
     baseSpeed = lvl.baseSpeed;
     speed = lvl.baseSpeed;
     boostTimer = 0;
+    superBoostTimer = 0;
     invulnTimer = 0;
     shakeTimer = 0;
     roadOffset = 0;
@@ -391,8 +403,11 @@
     speedVal.innerHTML = `${Math.round(speed * 0.42)} <small>km/h</small>`;
     livesVal.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
     const pct = Math.round(Math.min(100, (boostTimer / 2.2) * 100));
-    boostFill.style.width = `${pct}%`;
-    if (boostPct) boostPct.textContent = `${pct}%`;
+    boostFill.style.width = `${superBoostTimer > 0 ? Math.round((superBoostTimer / 3.0) * 100) : pct}%`;
+    if (boostPct) {
+      boostPct.textContent = superBoostTimer > 0 ? "HYPER!" : pct >= 100 ? "READY (B)" : `${pct}%`;
+    }
+    boostFill.parentElement.classList.toggle("ready", pct >= 100 && superBoostTimer <= 0);
   }
 
   function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -436,10 +451,26 @@
     const lvl = LEVELS[selectedLevel] || LEVELS.easy;
     baseSpeed = Math.min(lvl.maxSpeed, lvl.baseSpeed + distance * 0.08);
     const gasMod = keys.up ? 110 : keys.down ? -140 : 0;
-    const boostMod = boostTimer > 0 ? 230 : 0;
+    const boostMod = superBoostTimer > 0 ? 380 : boostTimer > 0 ? 230 : 0;
     const targetSpeed = Math.max(200, baseSpeed + gasMod + boostMod);
     speed += (targetSpeed - speed) * Math.min(1, dt * 6);
 
+    if (superBoostTimer > 0) {
+      superBoostTimer = Math.max(0, superBoostTimer - dt);
+      if (Math.random() < 0.85) {
+        const c = COLORS[Math.floor(Math.random() * COLORS.length)].hex;
+        particles.push({
+          x: player.x + (Math.random() - 0.5) * 28,
+          y: player.y + player.h / 2,
+          vx: (Math.random() - 0.5) * 90,
+          vy: 180 + Math.random() * 140,
+          life: 0.45,
+          maxLife: 0.45,
+          size: 3.5 + Math.random() * 3.5,
+          color: c,
+        });
+      }
+    }
     if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
