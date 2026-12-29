@@ -83,6 +83,17 @@
   let roadW = 520;
   let laneW = roadW / LANES;
 
+  // Road & Background Scenery Props
+  let props = [];
+
+  function initProps() {
+    props = [];
+    for (let y = -60; y < H + 80; y += 110) {
+      props.push({ side: -1, y, kind: Math.random() < 0.65 ? "tree" : "lamp", hue: Math.random() * 60 });
+      props.push({ side: 1, y: y + 40, kind: Math.random() < 0.65 ? "tree" : "lamp", hue: Math.random() * 60 });
+    }
+  }
+
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -92,7 +103,7 @@
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    roadW = Math.min(W * 0.78, 560);
+    roadW = Math.min(W * 0.72, 540);
     roadX = (W - roadW) / 2;
     laneW = roadW / LANES;
 
@@ -100,6 +111,7 @@
       player.y = H - 105;
       player.x = Math.max(roadX + player.w / 2 + 8, Math.min(roadX + roadW - player.w / 2 - 8, player.x));
     }
+    initProps();
   }
 
   // State
@@ -395,6 +407,15 @@
     score += (speed * dt) * (boostTimer > 0 ? 0.08 : 0.04);
     roadOffset = (roadOffset + speed * dt) % 80;
 
+    // Scroll roadside scenery props
+    for (const p of props) {
+      p.y += speed * dt;
+      if (p.y > H + 80) {
+        p.y = -80 - Math.random() * 40;
+        p.kind = Math.random() < 0.65 ? "tree" : "lamp";
+      }
+    }
+
     // Player steering
     const steerAccel = 1900;
     const maxVx = 460;
@@ -501,25 +522,53 @@
 
   // Rendering
   function drawRoad() {
-    // Background grass / neon grid
-    ctx.fillStyle = "#090d1b";
+    // Colorful gradient background (vibrant emerald-teal terrain to horizon glow)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#1d1145");
+    bgGrad.addColorStop(0.28, "#0f4c5c");
+    bgGrad.addColorStop(1, "#137a55");
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Side glow strips
-    const activeColor = COLORS[player.colorIdx].hex;
-    ctx.fillStyle = "#141a30";
+    // Scrolling turf stripes for speed sensation
+    const stripeH = 40;
+    const stripeOffset = (roadOffset * 1.0) % (stripeH * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+    for (let y = -stripeH * 2 + stripeOffset; y < H + stripeH; y += stripeH * 2) {
+      ctx.fillRect(0, y, roadX, stripeH);
+      ctx.fillRect(roadX + roadW, y, W - (roadX + roadW), stripeH);
+    }
+
+    // Main asphalt road
+    const roadGrad = ctx.createLinearGradient(roadX, 0, roadX + roadW, 0);
+    roadGrad.addColorStop(0, "#232a3d");
+    roadGrad.addColorStop(0.5, "#2f3852");
+    roadGrad.addColorStop(1, "#232a3d");
+    ctx.fillStyle = roadGrad;
     ctx.fillRect(roadX, 0, roadW, H);
 
-    // Road shoulders
+    // Alternating racing curbs along both road edges
+    const curbW = 12;
+    const curbH = 40;
+    const curbOffset = (roadOffset) % (curbH * 2);
+    for (let y = -curbH * 2 + curbOffset; y < H + curbH; y += curbH) {
+      const idx = Math.floor((y - curbOffset) / curbH);
+      ctx.fillStyle = idx % 2 === 0 ? "#ff4757" : "#f8fafc";
+      ctx.fillRect(roadX - curbW, y, curbW, curbH);
+      ctx.fillRect(roadX + roadW, y, curbW, curbH);
+    }
+
+    // Thin active-color neon trim inside the curbs
+    const activeColor = COLORS[player.colorIdx].hex;
     ctx.fillStyle = activeColor;
-    ctx.globalAlpha = 0.75;
-    ctx.fillRect(roadX - 6, 0, 6, H);
-    ctx.fillRect(roadX + roadW, 0, 6, H);
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(roadX, 0, 4, H);
+    ctx.fillRect(roadX + roadW - 4, 0, 4, H);
     ctx.globalAlpha = 1;
 
     // Dashed lane dividers
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 4;
     ctx.setLineDash([36, 44]);
     ctx.lineDashOffset = -roadOffset;
     for (let l = 1; l < LANES; l++) {
@@ -530,6 +579,42 @@
       ctx.stroke();
     }
     ctx.setLineDash([]);
+
+    // Roadside trees & glowing lamps
+    for (const p of props) {
+      const margin = Math.max(24, Math.min(54, roadX * 0.45));
+      const px = p.side === -1 ? roadX - margin - 8 : roadX + roadW + margin + 8;
+      if (px < -30 || px > W + 30) continue;
+
+      if (p.kind === "tree") {
+        // Tree shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.beginPath();
+        ctx.ellipse(px + 6, p.y + 8, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Colorful canopy
+        ctx.fillStyle = p.hue > 30 ? "#2ed573" : "#1dd1a1";
+        ctx.beginPath();
+        ctx.arc(px, p.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7bed9f";
+        ctx.beginPath();
+        ctx.arc(px - 5, p.y - 5, 9, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Glowing trackside lamp post
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(px - 3, p.y - 3, 6, 16);
+        ctx.save();
+        ctx.shadowColor = activeColor;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.arc(px, p.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   function drawCar(x, y, w, h, color, tilt = 0, isPlayer = false) {
