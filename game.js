@@ -36,11 +36,12 @@
   const leftBtn = document.getElementById("leftBtn");
   const rightBtn = document.getElementById("rightBtn");
 
-  // Color Palette
+  // Color Palette (Red, Blue, Green, Yellow)
   const COLORS = [
-    { name: "CYAN", hex: "#00f0ff", glow: "rgba(0, 240, 255, 0.55)" },
-    { name: "MAGENTA", hex: "#ff2ebd", glow: "rgba(255, 46, 189, 0.55)" },
-    { name: "LIME", hex: "#7dff3f", glow: "rgba(125, 255, 63, 0.55)" },
+    { name: "RED", hex: "#ff3b5c", glow: "rgba(255, 59, 92, 0.55)" },
+    { name: "BLUE", hex: "#2e8bff", glow: "rgba(46, 139, 255, 0.55)" },
+    { name: "GREEN", hex: "#2ed573", glow: "rgba(46, 213, 115, 0.55)" },
+    { name: "YELLOW", hex: "#ffd43b", glow: "rgba(255, 212, 59, 0.55)" },
   ];
 
   // Audio (Web Audio API)
@@ -195,6 +196,7 @@
       if (code === "Digit1" || code === "KeyZ") setColor(0);
       if (code === "Digit2" || code === "KeyX") setColor(1);
       if (code === "Digit3" || code === "KeyC") setColor(2);
+      if (code === "Digit4" || code === "KeyV") setColor(3);
     } else if (code === "Enter" || code === "Space") {
       startGame();
     }
@@ -309,18 +311,20 @@
   }
 
   function spawnGate() {
-    const colorIdx = Math.floor(Math.random() * COLORS.length);
-    const lane = Math.floor(Math.random() * LANES);
-    entities.push({
-      type: "gate",
-      lane,
-      x: laneCenter(lane),
-      y: -36,
-      w: laneW - 14,
-      h: 22,
-      colorIdx,
-      hit: false,
-    });
+    // Spawn a full row of shuffled Red, Blue, Green, and Yellow gates across the 4 lanes
+    const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+    for (let lane = 0; lane < LANES; lane++) {
+      entities.push({
+        type: "gate",
+        lane,
+        x: laneCenter(lane),
+        y: -36,
+        w: laneW - 14,
+        h: 24,
+        colorIdx: order[lane],
+        hit: false,
+      });
+    }
   }
 
   function resetGame() {

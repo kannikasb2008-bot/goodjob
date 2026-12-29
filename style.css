@@ -7,6 +7,10 @@
   --cyan: #00f0ff;
   --magenta: #ff2ebd;
   --lime: #7dff3f;
+  --red: #ff3b5c;
+  --blue: #2e8bff;
+  --green: #2ed573;
+  --yellow: #ffd43b;
   --danger: #ff4757;
 }
 
@@ -232,6 +236,10 @@ kbd {
 .chip.cyan { color: var(--cyan); background: rgba(0, 240, 255, 0.12); }
 .chip.magenta { color: var(--magenta); background: rgba(255, 46, 189, 0.12); }
 .chip.lime { color: var(--lime); background: rgba(125, 255, 63, 0.12); }
+.chip.red { color: var(--red); background: rgba(255, 59, 92, 0.14); }
+.chip.blue { color: var(--blue); background: rgba(46, 139, 255, 0.14); }
+.chip.green { color: var(--green); background: rgba(46, 213, 115, 0.14); }
+.chip.yellow { color: var(--yellow); background: rgba(255, 212, 59, 0.14); }
 
 .primary-btn {
   width: 100%;
@@ -427,28 +435,33 @@ kbd {
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
-.color-btn.cyan { color: var(--cyan); border-color: rgba(0, 240, 255, 0.35); }
-.color-btn.magenta { color: var(--magenta); border-color: rgba(255, 46, 189, 0.35); }
-.color-btn.lime { color: var(--lime); border-color: rgba(125, 255, 63, 0.35); }
+.color-btn.red { color: var(--red); border-color: rgba(255, 59, 92, 0.4); }
+.color-btn.blue { color: var(--blue); border-color: rgba(46, 139, 255, 0.4); }
+.color-btn.green { color: var(--green); border-color: rgba(46, 213, 115, 0.4); }
+.color-btn.yellow { color: var(--yellow); border-color: rgba(255, 212, 59, 0.4); }
 
-.color-btn.active.cyan {
-  background: rgba(0, 240, 255, 0.2);
-  border-color: var(--cyan);
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+.color-btn.active.red {
+  background: rgba(255, 59, 92, 0.22);
+  border-color: var(--red);
+  box-shadow: 0 0 18px rgba(255, 59, 92, 0.45);
   transform: translateY(-2px);
 }
-
-.color-btn.active.magenta {
-  background: rgba(255, 46, 189, 0.2);
-  border-color: var(--magenta);
-  box-shadow: 0 0 18px rgba(255, 46, 189, 0.45);
+.color-btn.active.blue {
+  background: rgba(46, 139, 255, 0.22);
+  border-color: var(--blue);
+  box-shadow: 0 0 18px rgba(46, 139, 255, 0.45);
   transform: translateY(-2px);
 }
-
-.color-btn.active.lime {
-  background: rgba(125, 255, 63, 0.2);
-  border-color: var(--lime);
-  box-shadow: 0 0 18px rgba(125, 255, 63, 0.45);
+.color-btn.active.green {
+  background: rgba(46, 213, 115, 0.22);
+  border-color: var(--green);
+  box-shadow: 0 0 18px rgba(46, 213, 115, 0.45);
+  transform: translateY(-2px);
+}
+.color-btn.active.yellow {
+  background: rgba(255, 212, 59, 0.22);
+  border-color: var(--yellow);
+  box-shadow: 0 0 18px rgba(255, 212, 59, 0.45);
   transform: translateY(-2px);
 }
 
