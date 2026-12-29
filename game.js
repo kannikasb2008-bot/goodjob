@@ -9,6 +9,7 @@
   const speedVal = document.getElementById("speedVal");
   const livesVal = document.getElementById("livesVal");
   const boostFill = document.getElementById("boostFill");
+  const boostPct = document.getElementById("boostPct");
   const muteBtn = document.getElementById("muteBtn");
 
   const startOverlay = document.getElementById("startOverlay");
@@ -389,7 +390,9 @@
     comboVal.textContent = `x${combo}`;
     speedVal.innerHTML = `${Math.round(speed * 0.42)} <small>km/h</small>`;
     livesVal.textContent = "♥".repeat(Math.max(0, lives)) + "♡".repeat(Math.max(0, 3 - lives));
-    boostFill.style.width = `${Math.min(100, (boostTimer / 2.2) * 100)}%`;
+    const pct = Math.round(Math.min(100, (boostTimer / 2.2) * 100));
+    boostFill.style.width = `${pct}%`;
+    if (boostPct) boostPct.textContent = `${pct}%`;
   }
 
   function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {

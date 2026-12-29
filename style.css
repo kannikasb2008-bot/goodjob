@@ -469,7 +469,20 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 120px;
+  min-width: 132px;
+}
+
+.boost-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.boost-pct {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
 }
 
 .boost-bar {
