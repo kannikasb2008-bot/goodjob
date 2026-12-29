@@ -142,6 +142,7 @@
   let boostTimer = 0;
   let invulnTimer = 0;
   let shakeTimer = 0;
+  let mismatchFlash = 0;
   let roadOffset = 0;
 
   let spawnTimer = 0;
@@ -416,6 +417,7 @@
     boostTimer = 0;
     invulnTimer = 1.4;
     shakeTimer = 0.28;
+    mismatchFlash = 0.35;
     sfxHit();
     spawnBurst(x, y, "#ff4757", 26, 260);
     addPopup(x, y - 24, reason, "#ff4757");
@@ -438,6 +440,7 @@
     if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (mismatchFlash > 0) mismatchFlash = Math.max(0, mismatchFlash - dt);
 
     distance += (speed * dt) / 10;
     score += (speed * dt) * (boostTimer > 0 ? 0.08 : 0.04);
@@ -938,6 +941,12 @@
       ctx.fillText(pop.text, pop.x, pop.y);
     }
     ctx.globalAlpha = 1;
+
+    // Red flash vignette on mismatch / crash
+    if (mismatchFlash > 0) {
+      ctx.fillStyle = `rgba(255, 59, 92, ${mismatchFlash * 0.55})`;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     ctx.restore();
   }
