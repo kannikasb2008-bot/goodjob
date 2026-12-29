@@ -44,11 +44,34 @@
     <main class="stage">
       <canvas id="gameCanvas"></canvas>
 
-      <!-- Start Overlay -->
+      <!-- Start / Main Menu Overlay -->
       <div id="startOverlay" class="overlay visible">
+        <div class="panel menu-panel">
+          <div class="menu-badge">ARCADE RACING</div>
+          <h1 class="title hero-title">COLOR <span>BOOST</span></h1>
+          <p class="subtitle">Shift colors, hit boost gates, and leave rival traffic in the dust.</p>
+
+          <div class="level-select">
+            <span class="label">SELECT LEVEL</span>
+            <div class="level-buttons" role="group" aria-label="Level Selection">
+              <button class="level-btn active" data-level="easy">EASY</button>
+              <button class="level-btn" data-level="medium">MEDIUM</button>
+              <button class="level-btn" data-level="hard">HARD</button>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="startBtn" class="primary-btn">START GAME</button>
+            <button id="instructionsBtn" class="secondary-btn">INSTRUCTIONS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div id="instructionsOverlay" class="overlay">
         <div class="panel">
-          <h1 class="title">COLOR <span>BOOST</span></h1>
-          <p class="subtitle">Match your car's color to gates &amp; orbs for insane speed boosts. Dodge rival traffic!</p>
+          <h2 class="title">HOW TO <span>PLAY</span></h2>
+          <p class="subtitle">Match your car's color to gates &amp; orbs for huge speed boosts. Dodge rival cars!</p>
 
           <div class="controls-grid">
             <div><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Steer</div>
@@ -63,7 +86,7 @@
             <span class="chip lime">3 • LIME</span>
           </div>
 
-          <button id="startBtn" class="primary-btn">START RACE</button>
+          <button id="backToMenuBtn" class="primary-btn">BACK TO MENU</button>
         </div>
       </div>
 

@@ -257,6 +257,105 @@ kbd {
   transform: translateY(0);
 }
 
+/* Main Menu Enhancements */
+.menu-panel {
+  border-color: rgba(0, 240, 255, 0.28);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(0, 240, 255, 0.14);
+}
+
+.menu-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--lime);
+  background: rgba(125, 255, 63, 0.12);
+  border: 1px solid rgba(125, 255, 63, 0.4);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.hero-title {
+  font-size: 2.7rem;
+  background: linear-gradient(90deg, var(--cyan), #ffffff, var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.35));
+}
+
+.hero-title span {
+  color: var(--cyan);
+}
+
+.level-select {
+  margin-bottom: 20px;
+}
+
+.level-select .label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.level-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.level-btn {
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.level-btn:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--text);
+}
+
+.level-btn.active {
+  color: #06101c;
+  background: linear-gradient(90deg, var(--cyan), var(--lime));
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(0, 240, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secondary-btn {
+  width: 100%;
+  padding: 11px 20px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  border-radius: 12px;
+  color: var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(0, 240, 255, 0.16);
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

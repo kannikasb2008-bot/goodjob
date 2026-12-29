@@ -12,9 +12,20 @@
   const muteBtn = document.getElementById("muteBtn");
 
   const startOverlay = document.getElementById("startOverlay");
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const startBtn = document.getElementById("startBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const backToMenuBtn = document.getElementById("backToMenuBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const levelBtns = Array.from(document.querySelectorAll(".level-btn"));
+
+  const LEVELS = {
+    easy:   { baseSpeed: 330, maxSpeed: 620, spawnMin: 0.55, spawnBase: 1.05, label: "EASY" },
+    medium: { baseSpeed: 420, maxSpeed: 740, spawnMin: 0.40, spawnBase: 0.85, label: "MEDIUM" },
+    hard:   { baseSpeed: 510, maxSpeed: 860, spawnMin: 0.28, spawnBase: 0.68, label: "HARD" },
+  };
+  let selectedLevel = "easy";
 
   const finalScore = document.getElementById("finalScore");
   const finalBest = document.getElementById("finalBest");
@@ -218,6 +229,23 @@
     muteBtn.textContent = muted ? "🔇" : "🔊";
   });
 
+  levelBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedLevel = btn.dataset.level;
+      levelBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    startOverlay.classList.remove("visible");
+    instructionsOverlay.classList.add("visible");
+  });
+
+  backToMenuBtn.addEventListener("click", () => {
+    instructionsOverlay.classList.remove("visible");
+    startOverlay.classList.add("visible");
+  });
+
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
 
@@ -300,8 +328,9 @@
     combo = 1;
     maxCombo = 1;
     lives = 3;
-    baseSpeed = 360;
-    speed = 360;
+    const lvl = LEVELS[selectedLevel] || LEVELS.easy;
+    baseSpeed = lvl.baseSpeed;
+    speed = lvl.baseSpeed;
     boostTimer = 0;
     invulnTimer = 0;
     shakeTimer = 0;
@@ -393,7 +422,8 @@
   // Update Loop
   function update(dt) {
     // Difficulty ramp
-    baseSpeed = Math.min(720, 360 + distance * 0.08);
+    const lvl = LEVELS[selectedLevel] || LEVELS.easy;
+    baseSpeed = Math.min(lvl.maxSpeed, lvl.baseSpeed + distance * 0.08);
     const gasMod = keys.up ? 110 : keys.down ? -140 : 0;
     const boostMod = boostTimer > 0 ? 230 : 0;
     const targetSpeed = Math.max(200, baseSpeed + gasMod + boostMod);
